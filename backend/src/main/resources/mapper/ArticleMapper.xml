@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blog.mapper.ArticleMapper">
+
+    <resultMap id="ArticleResult" type="com.blog.entity.Article">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="summary" column="summary"/>
+        <result property="content" column="content"/>
+        <result property="coverImage" column="cover_image"/>
+        <result property="categoryId" column="category_id"/>
+        <result property="isTop" column="is_top"/>
+        <result property="status" column="status"/>
+        <result property="viewCount" column="view_count"/>
+        <result property="likeCount" column="like_count"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="categoryName" column="category_name"/>
+    </resultMap>
+
+    <select id="selectPage" resultMap="ArticleResult">
+        SELECT a.*, c.name AS category_name
+        FROM article a
+        LEFT JOIN category c ON a.category_id = c.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (a.title LIKE CONCAT('%', #{keyword}, '%') OR a.summary LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="categoryId != null">
+                AND a.category_id = #{categoryId}
+            </if>
+            <if test="status != null">
+                AND a.status = #{status}
+            </if>
+            <if test="tagId != null">
+                AND a.id IN (SELECT article_id FROM article_tag WHERE tag_id = #{tagId})
+            </if>
+        </where>
+        ORDER BY a.is_top DESC, a.create_time DESC
+    </select>
+
+    <insert id="insert" parameterType="com.blog.entity.Article" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO article (title, summary, content, cover_image, category_id, is_top, status, create_time, update_time)
+        VALUES (#{title}, #{summary}, #{content}, #{coverImage}, #{categoryId}, #{isTop}, #{status}, NOW(), NOW())
+    </insert>
+
+    <update id="update" parameterType="com.blog.entity.Article">
+        UPDATE article
+        SET title = #{title},
+            summary = #{summary},
+            content = #{content},
+            cover_image = #{coverImage},
+            category_id = #{categoryId},
+            is_top = #{isTop},
+            status = #{status},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM article WHERE id = #{id}
+    </delete>
+
+    <insert id="insertArticleTags">
+        INSERT INTO article_tag (article_id, tag_id) VALUES
+        <foreach collection="tagIds" item="tagId" separator=",">
+            (#{articleId}, #{tagId})
+        </foreach>
+    </insert>
+
+    <delete id="deleteArticleTags">
+        DELETE FROM article_tag WHERE article_id = #{articleId}
+    </delete>
+
+    <select id="selectWeeklyViews" resultType="java.util.Map">
+        SELECT
+            DATE_FORMAT(create_time, '%m-%d') AS date,
+            COUNT(*) AS article_count,
+            COALESCE(SUM(view_count), 0) AS view_count
+        FROM article
+        WHERE create_time >= DATE_SUB(NOW(), INTERVAL 7 DAY)
+        GROUP BY DATE_FORMAT(create_time, '%m-%d')
+        ORDER BY date ASC
+    </select>
+
+</mapper>

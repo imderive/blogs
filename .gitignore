@@ -1,0 +1,26 @@
+# ===== Node / Vite =====
+frontend/node_modules/
+frontend/dist/
+
+# ===== Java / Maven =====
+backend/target/
+*.class
+*.jar
+*.war
+
+# ===== IDE =====
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+*~
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+
+# ===== Environment =====
+*.log
+.env
+.env.local
